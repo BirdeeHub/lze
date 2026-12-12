@@ -8,6 +8,7 @@ local loader = require("lze.c.loader")
 ---@field exclude? string[] augroups to exclude
 ---@field data? unknown
 ---@field buffer? number
+---@field pattern? string|string[]
 
 local alias_events = {
     DeferredUIEnter = { id = "User DeferredUIEnter", event = "User", pattern = "DeferredUIEnter" },
@@ -106,14 +107,16 @@ end
 ---@param event string
 ---@param buf integer
 ---@param data unknown
+---@param pattern? string|string[]
 ---@return lze.EventOpts
-local function get_state(event, buf, data)
+local function get_state(event, buf, data, pattern)
     ---@type lze.EventOpts
     return {
         event = event,
         exclude = get_augroups(event),
         buffer = buf,
         data = data,
+        pattern = pattern,
     }
 end
 
@@ -122,12 +125,17 @@ end
 local function _trigger(opts)
     xpcall(
         function()
-            vim.api.nvim_exec_autocmds(opts.event, {
-                buffer = opts.buffer,
-                group = opts.group,
-                modeline = false,
-                data = opts.data,
-            })
+            --- HACK: nvim_buf_call works around the fact we can't tell how to launch it
+            --- https://github.com/BirdeeHub/lze/issues/205
+            vim.api.nvim_buf_call(opts.buffer, function()
+                vim.api.nvim_exec_autocmds(opts.event, {
+                    buf = opts.pattern == nil and opts.buffer or nil,
+                    group = opts.group,
+                    modeline = false,
+                    data = opts.data,
+                    pattern = opts.pattern,
+                })
+            end)
         end,
         vim.schedule_wrap(function(err)
             vim.notify(err, vim.log.levels.ERROR)
@@ -166,15 +174,16 @@ local function add_event(event)
         pattern = event.pattern,
         callback = function(ev)
             if done or not pending[event.id] then
-                return
+                return true
             end
             -- HACK: work-around for https://github.com/neovim/neovim/issues/25526
             done = true
-            local state = get_state(ev.event, ev.buf, ev.data)
+            local state = get_state(ev.event, ev.buf, ev.data, ev.match)
             -- load the plugins
             loader.load(vim.tbl_keys(pending[event.id]))
             -- check if any plugin created an event handler for this event and fire the group
             trigger(state)
+            return true
         end,
     })
 end
