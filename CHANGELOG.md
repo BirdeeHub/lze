@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/BirdeeHub/lze/compare/v0.13.0...v0.13.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **lze.h.event:** edgecase with replayed events, pattern, and buf fixed ([#208](https://github.com/BirdeeHub/lze/issues/208)) ([3bcdf8c](https://github.com/BirdeeHub/lze/commit/3bcdf8ccdff9cae81890563073eb07432f67e454))
+
 ## [0.13.0](https://github.com/BirdeeHub/lze/compare/v0.12.2...v0.13.0) (2026-01-28)
 
 
